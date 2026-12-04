@@ -96,7 +96,7 @@ impl CustomerFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{BusinessFacts, Snapshot, NEVER_PUBLISHED};
+    use crate::{AsOfFacts, BusinessFacts, Snapshot, NEVER_PUBLISHED};
 
     fn sample() -> CustomerFacts {
         CustomerFacts {
@@ -150,8 +150,31 @@ mod tests {
 
     #[test]
     fn test_a_version_5_snapshot_keeps_the_business_facts() {
-        let b = snapshot_with(5, &sample());
-        assert_eq!(BusinessFacts::parse_snapshot(&b).unwrap(), None);
+        let published = BusinessFacts {
+            period_end_exclusive: 1_767_225_600,
+            commitment: [7; 32],
+            current_ratio_bps: Some(15_000),
+            quick_ratio_bps: None,
+            cash_to_current_assets_bps: None,
+            cash_to_current_liabilities_bps: None,
+            liabilities_to_assets_bps: None,
+            operating_margin_bps: Some(-250),
+            receivables_turnover_bps: None,
+            cash_agreed_to_bank_bps: None,
+            receivables_tied_to_invoices_bps: None,
+            receivables_confirmed_bps: None,
+            as_of_facts: Some(AsOfFacts::default()),
+        };
+        let mut b = Snapshot {
+            version: 5,
+            ..Snapshot::default()
+        }
+        .to_bytes();
+        b.extend_from_slice(&published.to_bytes());
+        b.extend_from_slice(&sample().to_bytes());
+        assert_eq!(b.len(), SNAPSHOT_V5_LEN);
+        assert_eq!(BusinessFacts::parse_snapshot(&b).unwrap(), Some(published));
+        assert_eq!(CustomerFacts::parse_snapshot(&b).unwrap(), Some(sample()));
     }
 
     #[test]
