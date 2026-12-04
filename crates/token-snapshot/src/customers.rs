@@ -8,7 +8,7 @@ use crate::leaf::Reader;
 use crate::snapshot::{SnapshotError, SNAPSHOT_LEN};
 
 /// The bytes of the customer facts a version 5 snapshot appends.
-pub const CUSTOMER_FACTS_LEN: usize = 14;
+pub const CUSTOMER_FACTS_LEN: usize = 12;
 
 /// The snapshot layout version that appends the customer facts.
 pub const SNAPSHOT_CUSTOMERS_VERSION: u8 = 5;
@@ -31,9 +31,6 @@ pub struct CustomerFacts {
     pub filings_report_share_bps: u16,
     /// Units whose customer's report says it filed bankruptcy.
     pub bankruptcy_share_bps: u16,
-    /// Units whose customer's report counts a judgment or tax lien against
-    /// it.
-    pub judgment_or_tax_lien_share_bps: u16,
     /// Units whose customer's report gives its days beyond terms.
     pub days_beyond_terms_share_bps: u16,
     /// Those customers' days beyond terms, as the provider measures how
@@ -52,7 +49,6 @@ impl CustomerFacts {
             self.inactive_share_bps,
             self.filings_report_share_bps,
             self.bankruptcy_share_bps,
-            self.judgment_or_tax_lien_share_bps,
             self.days_beyond_terms_share_bps,
             self.weighted_days_beyond_terms,
         ]
@@ -86,7 +82,6 @@ impl CustomerFacts {
             inactive_share_bps: r.u16(),
             filings_report_share_bps: r.u16(),
             bankruptcy_share_bps: r.u16(),
-            judgment_or_tax_lien_share_bps: r.u16(),
             days_beyond_terms_share_bps: r.u16(),
             weighted_days_beyond_terms: r.u16(),
         }))
@@ -104,7 +99,6 @@ mod tests {
             inactive_share_bps: 100,
             filings_report_share_bps: 8_000,
             bankruptcy_share_bps: 200,
-            judgment_or_tax_lien_share_bps: 300,
             days_beyond_terms_share_bps: 7_000,
             weighted_days_beyond_terms: 12,
         }
@@ -127,15 +121,14 @@ mod tests {
     fn test_layout_offsets_are_pinned() {
         let b = snapshot_with(5, &sample());
         assert_eq!(b.len(), SNAPSHOT_V5_LEN);
-        assert_eq!(SNAPSHOT_V5_LEN, 285);
+        assert_eq!(SNAPSHOT_V5_LEN, 283);
         for (at, want) in [
             (271, 9_000u16),
             (273, 100),
             (275, 8_000),
             (277, 200),
-            (279, 300),
-            (281, 7_000),
-            (283, 12),
+            (279, 7_000),
+            (281, 12),
         ] {
             assert_eq!(&b[at..at + 2], &want.to_le_bytes(), "offset {at}");
         }

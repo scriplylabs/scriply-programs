@@ -283,7 +283,6 @@ fn vector_customer_facts() -> [CustomerFacts; 2] {
             inactive_share_bps: 101,
             filings_report_share_bps: 8_002,
             bankruptcy_share_bps: 203,
-            judgment_or_tax_lien_share_bps: 304,
             days_beyond_terms_share_bps: 7_005,
             weighted_days_beyond_terms: 12,
         },
