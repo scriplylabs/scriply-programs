@@ -5,13 +5,14 @@
 //! docs/bill-leaf-vectors.json does the same for bill leaves, in a tree
 //! that also holds tokens' snapshots, as a signer's daily tree does, and
 //! docs/business-leaf-vectors.json for business leaves (layout version 2)
-//! beside snapshots in layout version 4 and a bill leaf.
+//! beside snapshots in layout version 4 and a bill leaf, and
+//! docs/customer-facts-vectors.json for snapshots in layout version 5.
 
 use serde_json::{json, Value};
 use token_snapshot::{
-    merkle::Tree, AsOfFacts, BillLeaf, BusinessFacts, BusinessLeaf, Snapshot, COUNT_NONE,
-    COUNT_ONE, COUNT_TEN_OR_MORE, COUNT_TWO_TO_FOUR, DAYS_OVERDUE_NONE, DAYS_OVERDUE_OVER_90,
-    DOCUMENT_PURCHASE_ORDER, DOCUMENT_VENDOR_INVOICE, NEVER_PUBLISHED,
+    merkle::Tree, AsOfFacts, BillLeaf, BusinessFacts, BusinessLeaf, CustomerFacts, Snapshot,
+    COUNT_NONE, COUNT_ONE, COUNT_TEN_OR_MORE, COUNT_TWO_TO_FOUR, DAYS_OVERDUE_NONE,
+    DAYS_OVERDUE_OVER_90, DOCUMENT_PURCHASE_ORDER, DOCUMENT_VENDOR_INVOICE, NEVER_PUBLISHED,
 };
 
 fn vector_snapshots() -> Vec<Snapshot> {
@@ -264,6 +265,74 @@ fn test_business_vectors_match_docs() {
         "/../../docs/business-leaf-vectors.json"
     );
     let built = build_business_vectors();
+    if std::env::var("UPDATE_SNAPSHOT_VECTORS").is_ok() {
+        let text = serde_json::to_string_pretty(&built).unwrap() + "\n";
+        std::fs::write(path, text).unwrap();
+        return;
+    }
+    let pinned: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(built, pinned);
+}
+
+/// Each of the first two tokens' version 5 snapshot: the first with every
+/// customer fact, the second with no customer reported (every fact 0).
+fn vector_customer_facts() -> [CustomerFacts; 2] {
+    [
+        CustomerFacts {
+            report_share_bps: 9_000,
+            inactive_share_bps: 101,
+            filings_report_share_bps: 8_002,
+            bankruptcy_share_bps: 203,
+            judgment_or_tax_lien_share_bps: 304,
+            days_beyond_terms_share_bps: 7_005,
+            weighted_days_beyond_terms: 12,
+        },
+        CustomerFacts::default(),
+    ]
+}
+
+fn build_customer_vectors() -> Value {
+    let leaves: Vec<Vec<u8>> = vector_snapshots()
+        .into_iter()
+        .zip(vector_customer_facts())
+        .enumerate()
+        .map(|(i, (s, customers))| {
+            let mut b = Snapshot { version: 5, ..s }.to_bytes();
+            if i == 0 {
+                b.extend_from_slice(&vector_business_facts(1).to_bytes());
+            } else {
+                b.extend_from_slice(&NEVER_PUBLISHED);
+            }
+            b.extend_from_slice(&customers.to_bytes());
+            b
+        })
+        .collect();
+    let tree = Tree::build(&leaves).unwrap();
+    let out: Vec<Value> = leaves
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            json!({
+                "bytes": hex::encode(l),
+                "leaf": hex::encode(token_snapshot::merkle::hash_leaf(l)),
+                "proof": tree.prove(i).iter().map(hex::encode).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({
+        "description": "Two token snapshots in layout version 5 in one tree: the first with its business published and every customer fact, the second with its business never published and no customer reported. Each leaf's bytes, its hash, the tree's root and each leaf's proof. All hex.",
+        "root": hex::encode(tree.root()),
+        "leaves": out,
+    })
+}
+
+#[test]
+fn test_customer_vectors_match_docs() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/customer-facts-vectors.json"
+    );
+    let built = build_customer_vectors();
     if std::env::var("UPDATE_SNAPSHOT_VECTORS").is_ok() {
         let text = serde_json::to_string_pretty(&built).unwrap() + "\n";
         std::fs::write(path, text).unwrap();
