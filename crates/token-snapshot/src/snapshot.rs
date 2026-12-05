@@ -116,10 +116,11 @@ impl Snapshot {
     }
 
     /// The snapshot in layout version 2, for signers, keepers and tests:
-    /// its 172 bytes, whatever `version` holds. A version 3 or 4 snapshot
+    /// its 172 bytes, whatever `version` holds. A snapshot from version 3
     /// is these followed by its business's facts (`BusinessFacts::to_bytes`,
     /// with `as_of_facts` from version 4, or `NEVER_PUBLISHED`); without
-    /// them `BusinessFacts::parse_snapshot` refuses it as too short.
+    /// them `BusinessFacts::parse_snapshot` refuses it as too short. From
+    /// version 5 its customers' facts follow (`CustomerFacts::to_bytes`).
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut b = Vec::with_capacity(SNAPSHOT_LEN);
         b.push(self.version);
