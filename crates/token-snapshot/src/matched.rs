@@ -1,5 +1,5 @@
 //! How much of the payment history a token's snapshot draws on is dated by
-//! the bank. A token's snapshot from layout version 6 carries the share
+//! the transaction that moved the cash, not the books alone. A token's snapshot from layout version 6 carries the share
 //! after its customers' facts. docs/snapshot.md is the layout.
 
 use crate::customers::SNAPSHOT_V5_LEN;
@@ -14,9 +14,9 @@ pub const SNAPSHOT_V6_LEN: usize = SNAPSHOT_V5_LEN + 2;
 
 /// The share, in basis points, of the cash in the payment history a
 /// snapshot's `weightedDaysToPay`, `weightedDaysBeyondTerms` and
-/// `paidOnTimeShare` are drawn from whose deposit is matched to a
-/// transaction of the business's bank account: those payments are dated by
-/// the day the bank posted them, the rest by the day the business's books
+/// `paidOnTimeShare` are drawn from whose payment is dated by the
+/// transaction that moved the cash (a bank posting matched to the books, or
+/// the payment Scriply recorded), the rest by the day the business's books
 /// say. `None` before layout version 6, which has no such share, so a pool
 /// can't read a missing one as none matched or all matched. Refuses what
 /// `Snapshot::parse` refuses, and a version 6 or later snapshot shorter
