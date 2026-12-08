@@ -21,10 +21,12 @@ mod bill;
 mod business;
 mod customers;
 pub mod leaf;
+mod matched;
 pub mod merkle;
 mod snapshot;
 
 pub use bill::*;
 pub use business::*;
 pub use customers::*;
+pub use matched::*;
 pub use snapshot::*;

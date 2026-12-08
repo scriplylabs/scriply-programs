@@ -6,7 +6,7 @@
 //! that also holds tokens' snapshots, as a signer's daily tree does, and
 //! docs/business-leaf-vectors.json for business leaves (layout version 2)
 //! beside snapshots in layout version 4 and a bill leaf, and
-//! docs/customer-facts-vectors.json for snapshots in layout version 5.
+//! docs/customer-facts-vectors.json for snapshots in layout version 6.
 
 use serde_json::{json, Value};
 use token_snapshot::{
@@ -274,7 +274,7 @@ fn test_business_vectors_match_docs() {
     assert_eq!(built, pinned);
 }
 
-/// Each of the first two tokens' version 5 snapshot: the first with every
+/// Each of the first two tokens' version 6 snapshot: the first with every
 /// customer fact, the second with no customer reported (every fact 0).
 fn vector_customer_facts() -> [CustomerFacts; 2] {
     [
@@ -296,13 +296,15 @@ fn build_customer_vectors() -> Value {
         .zip(vector_customer_facts())
         .enumerate()
         .map(|(i, (s, customers))| {
-            let mut b = Snapshot { version: 5, ..s }.to_bytes();
+            let mut b = Snapshot { version: 6, ..s }.to_bytes();
             if i == 0 {
                 b.extend_from_slice(&vector_business_facts(1).to_bytes());
             } else {
                 b.extend_from_slice(&NEVER_PUBLISHED);
             }
             b.extend_from_slice(&customers.to_bytes());
+            // The matched share: 6,500 bps for the first, none for the second.
+            b.extend_from_slice(&(if i == 0 { 6_500u16 } else { 0 }).to_le_bytes());
             b
         })
         .collect();
@@ -319,7 +321,7 @@ fn build_customer_vectors() -> Value {
         })
         .collect();
     json!({
-        "description": "Two token snapshots in layout version 5 in one tree: the first with its business published and every customer fact, the second with its business never published and no customer reported. Each leaf's bytes, its hash, the tree's root and each leaf's proof. All hex.",
+        "description": "Two token snapshots in layout version 6 in one tree: the first with its business published, every customer fact and 6500 bps of its payment history matched to the bank, the second with its business never published, no customer reported and none matched. Each leaf's bytes, its hash, the tree's root and each leaf's proof. All hex.",
         "root": hex::encode(tree.root()),
         "leaves": out,
     })
