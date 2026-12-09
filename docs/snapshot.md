@@ -10,7 +10,7 @@ Fixed-width fields, little-endian, no padding. Amounts are in the token's base u
 
 | Offset | Size | Field | Meaning |
 |---:|---:|---|---|
-| 0 | 1 | `version` | `5`. A later version only appends fields |
+| 0 | 1 | `version` | `7`. A later version only appends fields |
 | 1 | 16 | `network` | The network ID in ASCII, padded with zeros: `sol`, `sol-devnet` |
 | 17 | 32 | `mint` | The token's mint address |
 | 49 | 8 | `asOf` | When the signer vouched for the facts, unix seconds (i64). The invoices' facts are as the books were last read, which can be up to 5 days before (below) |
@@ -47,7 +47,7 @@ Version 7 is 293 bytes; version 6 was its first 285, without the units under rev
 
 ## Rules
 
-- **The layout only grows at its end.** A program with no admin can never change what it reads, so each field's offset, unit and meaning are permanent. A field whose meaning would change is a new field, appended. A program built for version 2 reads the first 172 bytes of any later version, versions 3 to 5 included, and ignores the rest; the Merkle leaf still covers all of them.
+- **The layout only grows at its end.** A program with no admin can never change what it reads, so each field's offset, unit and meaning are permanent. A field whose meaning would change is a new field, appended. A program built for version 2 reads the first 172 bytes of any later version, every version from 3 on included, and ignores the rest; the Merkle leaf still covers all of them.
 - **A token whose books can't be read leaves the tree.** The signer reads a token's invoices from the business's accounting system. While it can't (a sign-in that lapsed, an outage), it keeps posting the snapshot from what it last read for 5 days, and from the sixth leaves the token out, until it reads the books again. A pool then reads the token as it reads one that left the tree for any reason: it lends no more against it, and its loans may be marked stale. A snapshot carries no date of its source, so a wallet's watcher can't learn when its business last signed in. So a pool's `max_root_age` bounds only the root, not the books: a snapshot under a root of age `max_root_age` can describe books read up to `max_root_age` plus 5 days before. A pool that wants the books no older than some age counts the 5 days in it.
 - **Naming the network and the mint stops replays:** a devnet snapshot, or another token's, can't be used for this token on this network.
 - **A snapshot is checked against the chain where the chain can say:** a borrow is refused when the mint's supply is above `networkSupply`, since units minted after the snapshot are outside its facts. A supply below it is accepted: roots are posted daily, burns happen as invoices are paid, and a burn only shrinks what the facts describe.
