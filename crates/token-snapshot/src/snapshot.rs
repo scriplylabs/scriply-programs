@@ -121,7 +121,8 @@ impl Snapshot {
     /// with `as_of_facts` from version 4, or `NEVER_PUBLISHED`); without
     /// them `BusinessFacts::parse_snapshot` refuses it as too short. From
     /// version 5 its customers' facts follow (`CustomerFacts::to_bytes`),
-    /// and from version 6 its matched share, a u16.
+    /// from version 6 its matched share, a u16, and from version 7 its units
+    /// under review, a u64.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut b = Vec::with_capacity(SNAPSHOT_LEN);
         b.push(self.version);
